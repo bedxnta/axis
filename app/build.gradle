@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' version '9.4.1' }
+android {
+    namespace 'dev.bedanta.axis'
+    compileSdk = 37
+    androidResources { noCompress += ['ogg'] }
+    defaultConfig {
+        applicationId 'dev.bedanta.axis'
+        minSdk 28
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+}
