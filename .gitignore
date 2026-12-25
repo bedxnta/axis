@@ -1,0 +1,15 @@
+.gradle/
+.idea/
+local.properties
+*.iml
+build/
+tests/
+*.apk
+*.aab
+*.idsig
+*.jks
+*.keystore
+*.pem
+*.p12
+.env
+Axis-1.0.png
