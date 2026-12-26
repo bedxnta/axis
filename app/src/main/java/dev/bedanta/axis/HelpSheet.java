@@ -19,8 +19,10 @@ final class HelpSheet extends Dialog {
     private long startTime;
     private boolean tracking,dragging,closing;
 
-    HelpSheet(Context context){
+    final SheetContent content;
+    HelpSheet(Context context,SheetContent content){
         super(context);
+        this.content=content;
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         density=context.getResources().getDisplayMetrics().density;
         slop=ViewConfiguration.get(context).getScaledTouchSlop();

@@ -1,18 +1,52 @@
 package dev.bedanta.axis;
+
+import java.nio.*;
+import java.nio.file.*;
+
 class SoundTest {
-    public static void main(String[] args){
-        Detents d=new Detents();
-        for(int dir:new int[]{1,-1}){
-            d.reset();
-            int[] counts=new int[4];
-            for(int i=0;i<=3600;i++){
-                counts[d.sample(Angles.wrap(dir*i*.1),1000+i*5)]++;
+    static short[] read(String name)throws Exception{
+        byte[] data=Files.readAllBytes(Paths.get("app/src/main/assets/direction_"+name+".pcm"));
+        short[] pcm=new short[data.length/2];
+        ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(pcm);
+        return pcm;
+    }
+    static void check(short[] regular,short[] cardinal,int hz){
+        TickMixer mixer=new TickMixer(Math.max(regular.length,cardinal.length));
+        int samples=TickMixer.RATE*2;
+        int[] expected=new int[samples*4];
+        short[] block=new short[480];
+        Cues c=new Cues();
+        c.compass(252);
+        int emitted=0;
+        for(int start=0;start<expected.length;start+=block.length){
+            if(start<3*samples && start*hz>=emitted*samples){
+                int shown=(253+emitted)%360;
+                int event=c.compass(shown);
+                assert event!=Cues.NONE;
+                short[] clip=event==Cues.ALIGN?cardinal:regular;
+                float gain=.65f;
+                mixer.add(clip,gain);
+                for(int i=0;i<clip.length;i++)expected[start+i]+=Math.round(clip[i]*gain);
+                emitted++;
             }
-            assert counts[1]==48 && counts[2]==20 && counts[3]==4;
-            for(int i=1;i<=3000;i++)assert d.sample(Angles.wrap(Math.sin(i)*.8),20000+i*10)==0;
+            mixer.read(block);
+            for(int i=0;i<block.length;i++)assert block[i]==expected[start+i];
         }
-        d.reset();assert d.sample(358,1000)==0;
-        assert d.sample(359,1010)==0;
-        System.out.println("Both directions: 48 light, 20 accented and 4 cardinal events per full turn. No stationary chatter.");
+        assert emitted==3*hz;
+    }
+    public static void main(String[] args)throws Exception{
+        short[] tick=read("other"),accent=read("north");
+        assert tick.length>0 && accent.length>tick.length;
+        for(int hz:new int[]{1,2,10,30,60,90,120,144,200})check(tick,accent,hz);
+        TickMixer mixer=new TickMixer(accent.length);
+        short[] result=new short[480];
+        mixer.add(tick,1f);mixer.add(tick,1f);mixer.read(result);
+        int peak=0,second=0;
+        for(int i=0;i<192;i++){
+            peak=Math.max(peak,Math.abs(result[i]));
+            second=Math.max(second,Math.abs(result[288+i]));
+        }
+        assert peak>1000 && second>1000;
+        System.out.println("PCM output matched both recordings at 1-200 updates/s, including overlapping ticks");
     }
 }

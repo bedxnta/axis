@@ -2,7 +2,7 @@
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false"/>
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false"/>
     <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="Axis" android:icon="@drawable/axis" android:allowBackup="false">
-        <activity android:name=".Main" android:screenOrientation="portrait" android:exported="true">
+        <activity android:name=".Main" android:configChanges="uiMode" android:screenOrientation="portrait" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

@@ -18,4 +18,3 @@ class Angles {
         return LABELS[(int)(wrap(d+22.5)/45)%8];
     }
 }
-

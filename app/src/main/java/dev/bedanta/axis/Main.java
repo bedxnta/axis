@@ -31,7 +31,66 @@ public class Main extends Activity implements SensorEventListener {
     View thumb;
     boolean sounds,haptics,foreground;
     float gain;
-    Dialog sheet;
+    HelpSheet sheet;
+    Palette colors;
+    String appearance;
+    LinearLayout root;
+    FrameLayout nav;
+    ImageButton info,gear;
+    final Instrument instrument=new Instrument();
+    final java.util.Set<String> expanded=new java.util.HashSet<>();
+    Palette resolveColors(){
+        int mode=getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        return Palette.resolve(appearance,mode==android.content.res.Configuration.UI_MODE_NIGHT_YES);
+    }
+    @Override public void onConfigurationChanged(android.content.res.Configuration config){
+        super.onConfigurationChanged(config);
+        if(colors!=resolveColors())applyColors();
+    }
+    void bars(Window window){
+        boolean light=colors==Palette.LIGHT;
+        View decor=window.getDecorView();
+        int flags=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        decor.setSystemUiVisibility((decor.getSystemUiVisibility()&~flags)|(light?flags:0));
+        window.setNavigationBarColor(colors.bg);
+        window.setStatusBarColor(colors.bg);
+        if(Build.VERSION.SDK_INT>=29){
+            decor.setForceDarkAllowed(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
+    }
+    void applyColors(){
+        colors=resolveColors();
+        instrument.colors=colors;
+        root.setBackgroundColor(colors.bg);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(colors.bg));
+        bars(getWindow());
+        title.setTextColor(colors.fg);
+        styleHeaderIcon(info,"Help");
+        styleHeaderIcon(gear,"Settings");
+        nav.setBackground(pill(colors.rail,36));
+        thumb.setBackground(pill(colors.fg,32));
+        refresh();
+        if(sheet!=null)populate(sheet);
+    }
+    void appearancePicker(LinearLayout box){
+        note(box,"Appearance",17,colors.fg,14);
+        LinearLayout options=row(box,62);
+        for(String choice:new String[]{"System","Light","Dark","AMOLED"}){
+            boolean selected=choice.equals(appearance);
+            Button option=button(options,choice,()->{
+                if(choice.equals(appearance))return;
+                appearance=choice;
+                getPreferences(0).edit().putString("appearance",choice).apply();
+                applyColors();
+            });
+            ((LinearLayout.LayoutParams)option.getLayoutParams()).setMargins(dp(2),0,dp(2),0);
+            option.setAutoSizeTextTypeUniformWithConfiguration(10,14,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+            style(option,choice,selected?colors.fg:colors.control,selected?colors.bg:colors.fg,false);
+            option.setSelected(selected);
+            if(choice.equals("System"))option.setContentDescription("Follow system theme");
+        }
+    }
     GradientDrawable pill(int bg,int radius){
         GradientDrawable d=new GradientDrawable();
         d.setColor(bg);d.setCornerRadius(dp(radius));return d;
@@ -42,13 +101,13 @@ public class Main extends Activity implements SensorEventListener {
         if(haptics)v.performHapticFeedback(hit?HapticFeedbackConstants.VIRTUAL_KEY:HapticFeedbackConstants.CLOCK_TICK);
         if(sounds&&(v==hold||v==zero))fx.play(fx.other,gain*.4f,1);
     }
-    void cue(double slope){
-        if(status!=null||held||!foreground||sheet!=null)return;
-        long now=SystemClock.elapsedRealtime();
-        int event=level?cues.leveller(slope):cues.compass(heading,now);
+    void cue(int event){
         if(event==Cues.NONE)return;
         if(event==Cues.ALIGN)feedback(dial,true);
-        if(sounds)fx.play(event==Cues.ALIGN?fx.north:fx.other,event==Cues.OTHER?gain*.65f:gain,1);
+        if(sounds){
+            if(level)fx.play(fx.north,gain,1);
+            else fx.compass(event==Cues.ALIGN,gain);
+        }
     }
     void testSound(){
         if(!sounds){Toast.makeText(this,"Turn on Sound to preview",Toast.LENGTH_SHORT).show();return;}
@@ -58,12 +117,34 @@ public class Main extends Activity implements SensorEventListener {
         if(!fx.play(fx.other,gain,1)){
             Toast.makeText(this,"Sound unavailable. Try again.",Toast.LENGTH_SHORT).show();return;
         }
-        dial.postDelayed(()->{if(foreground&&sheet!=null&&sounds)fx.play(fx.north,gain,1);},320);
+        HelpSheet source=sheet;
+        dial.postDelayed(()->{if(foreground&&source!=null&&sheet==source&&sounds)fx.play(fx.north,gain,1);},320);
+    }
+    ImageButton headerIcon(LinearLayout top,String name,int margin,Runnable action){
+        ImageButton icon=new ImageButton(this);
+        icon.setContentDescription(name);
+        icon.setTooltipText(name);
+        icon.setSoundEffectsEnabled(false);
+        icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        icon.setPadding(dp(12),dp(12),dp(12),dp(12));
+        icon.setOnClickListener(v->{feedback(v,false);action.run();});
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(dp(48),dp(48));
+        params.setMarginStart(dp(margin));
+        top.addView(icon,params);
+        return icon;
+    }
+    void styleHeaderIcon(ImageButton icon,String name){
+        icon.setImageDrawable(new Symbol(name,colors.fg,dp(24)));
+        icon.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x427f7f7f),pill(colors.control,32),pill(colors.fg,32)));
     }
     Button button(LinearLayout row,String name,Runnable action){
         Button b=new Button(this);
         b.setText(name);b.setAllCaps(false);b.setTextSize(16);b.setLetterSpacing(0);
         b.setMinWidth(0);b.setMinimumWidth(0);b.setSingleLine();
+        b.setGravity(Gravity.CENTER);
+        b.setIncludeFontPadding(false);
+        b.setHorizontallyScrolling(false);
         b.setAutoSizeTextTypeUniformWithConfiguration(12,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         b.setPadding(0,0,0,0);b.setStateListAnimator(null);b.setSoundEffectsEnabled(false);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(50),1);
@@ -78,23 +159,25 @@ public class Main extends Activity implements SensorEventListener {
     }
     void style(Button b,String label,int bg,int fg,boolean icon){
         b.setBackground(new android.graphics.drawable.RippleDrawable(
-            android.content.res.ColorStateList.valueOf(0x427f7f7f),pill(bg,32),pill(WHITE,32)));
+            android.content.res.ColorStateList.valueOf(0x427f7f7f),pill(bg,32),pill(colors.fg,32)));
         b.setTextColor(fg);
         b.setContentDescription(label);
         if(icon){
-            android.text.SpannableString s=new android.text.SpannableString("*  "+label);
-            s.setSpan(new android.text.style.ImageSpan(new Symbol(label,fg,dp(19)),android.text.style.ImageSpan.ALIGN_BOTTOM),0,1,33);
-            b.setText(s);
+            android.text.SpannableString text=new android.text.SpannableString("\uFFFC"+label);
+            text.setSpan(new InlineSymbol(label,fg,dp(19),dp(8)),0,1,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            b.setText(text);
         }else b.setText(label);
     }
     void refresh(){
+        info.setContentDescription(SheetContent.helpFor(level).title);
         title.setText(level?"Leveller":"Compass");
-        style(compass,"Compass",0,level?GREY:BLACK,true);
-        style(leveller,"Leveller",0,level?BLACK:GREY,true);
+        style(compass,"Compass",0,level?colors.muted:colors.bg,true);
+        style(leveller,"Leveller",0,level?colors.bg:colors.muted,true);
         compass.setSelected(!level);leveller.setSelected(level);
-        style(hold,held?"Resume":"Hold",held?RED:0xff252525,WHITE,true);
+        style(hold,held?"Resume":"Hold",held?colors.accent:colors.control,held?0xffffffff:colors.fg,true);
         zero.setVisibility(level?View.VISIBLE:View.GONE);
-        style(zero,relative?"Reset":"Set zero",0xff252525,relative?RED:WHITE,true);
+        style(zero,relative?"Reset":"Set zero",colors.control,relative?colors.accent:colors.fg,true);
         availability();
         dial.invalidate();
     }
@@ -128,40 +211,41 @@ public class Main extends Activity implements SensorEventListener {
         LinearLayout list=new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(dp(16),dp(4),dp(16),dp(4));
-        list.setBackground(pill(0xff282828,22));
+        list.setBackground(pill(colors.card,22));
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
         params.topMargin=dp(12);parent.addView(list,params);return list;
     }
     void divider(LinearLayout list){
-        View line=new View(this);line.setBackgroundColor(0xff3b3b3b);list.addView(line,-1,1);
+        View line=new View(this);line.setBackgroundColor(colors.line);list.addView(line,-1,1);
     }
-    void tip(LinearLayout list,String heading,String body,boolean open){
+    void tip(LinearLayout list,String heading,String body){
         LinearLayout header=row(list,50);
         header.setSoundEffectsEnabled(false);header.setBackground(pill(0x00000000,10));
-        TextView name=new TextView(this);name.setText(heading);name.setTextSize(16);name.setTextColor(WHITE);
+        TextView name=new TextView(this);name.setText(heading);name.setTextSize(16);name.setTextColor(colors.fg);
         header.addView(name,new LinearLayout.LayoutParams(0,-2,1));
         TextView mark=new TextView(this);mark.setTypeface(Typeface.MONOSPACE);
-        mark.setTextSize(20);mark.setTextColor(RED);mark.setGravity(Gravity.CENTER);
+        mark.setTextSize(20);mark.setTextColor(colors.accent);mark.setGravity(Gravity.CENTER);
         header.addView(mark,dp(28),-1);
         TextView detail=new TextView(this);detail.setText(body);detail.setTextSize(14);
-        detail.setTextColor(0xffd0d0d0);detail.setLineSpacing(dp(3),1);
+        detail.setTextColor(colors.body);detail.setLineSpacing(dp(3),1);
         detail.setPadding(0,0,0,dp(14));list.addView(detail,-1,-2);
         Runnable sync=()->{
             boolean expanded=detail.getVisibility()==View.VISIBLE;
             mark.setText(expanded?"−":"+");
             header.setContentDescription(heading+(expanded?", expanded":", collapsed"));
         };
-        detail.setVisibility(open?View.VISIBLE:View.GONE);sync.run();
+        detail.setVisibility(this.expanded.contains(heading)?View.VISIBLE:View.GONE);sync.run();
         header.setOnClickListener(v->{
             detail.setVisibility(detail.getVisibility()==View.GONE?View.VISIBLE:View.GONE);
+            if(detail.getVisibility()==View.VISIBLE)expanded.add(heading);else expanded.remove(heading);
             sync.run();
         });
     }
     Switch setting(LinearLayout box,String key,boolean initial){
-        Switch sw=new Switch(this);sw.setText(key.equals("Sound")?"Sound effects":"Haptic feedback");sw.setTextSize(16);sw.setTextColor(WHITE);
+        Switch sw=new Switch(this);sw.setText(key.equals("Sound")?"Sound effects":"Haptic feedback");sw.setTextSize(16);sw.setTextColor(colors.fg);
         sw.setChecked(initial);sw.setSoundEffectsEnabled(false);sw.setHapticFeedbackEnabled(false);
-        sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{RED,LINE}));
-        sw.setThumbTintList(android.content.res.ColorStateList.valueOf(WHITE));
+        sw.setTrackTintList(new android.content.res.ColorStateList(new int[][]{{android.R.attr.state_checked},{}},new int[]{colors.accent,colors.line}));
+        sw.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffffffff));
         if(key.equals("Haptics"))sw.setOnCheckedChangeListener((v,on)->{
             haptics=on;getPreferences(0).edit().putBoolean(key,on).apply();
             if(on)dial.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
@@ -178,14 +262,14 @@ public class Main extends Activity implements SensorEventListener {
     private void footer(LinearLayout box){
         LinearLayout strip=row(box,48);
         TextView version=new TextView(this);
-        version.setText(versionLabel());version.setTextSize(13);version.setTextColor(GREY);
+        version.setText(versionLabel());version.setTextSize(13);version.setTextColor(colors.muted);
         version.setTypeface(Typeface.MONOSPACE);
         strip.addView(version,-2,-2);
-        TextView dot=new TextView(this);dot.setText("  ·  ");dot.setTextColor(GREY);
+        TextView dot=new TextView(this);dot.setText("  ·  ");dot.setTextColor(colors.muted);
         dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         strip.addView(dot,-2,-2);
         TextView donate=new TextView(this);
-        donate.setText("Donate");donate.setTextColor(0xffbcbcbc);donate.setTextSize(14);
+        donate.setText("Donate");donate.setTextColor(colors.muted);donate.setTextSize(14);
         donate.setGravity(Gravity.CENTER);donate.setMinWidth(dp(54));
         donate.setPaintFlags(donate.getPaintFlags()|Paint.UNDERLINE_TEXT_FLAG);
         donate.setContentDescription("Donate on bedanta.space, opens browser");
@@ -200,25 +284,51 @@ public class Main extends Activity implements SensorEventListener {
         });
         strip.addView(donate,-2,-1);
     }
-    void help(){
+    void openSheet(SheetContent content){
         if(sheet!=null)return;
-        HelpSheet d=new HelpSheet(this);
+        HelpSheet d=new HelpSheet(this,content);
         sheet=d;
+        expanded.clear();
+        if(content.tips.length>0)expanded.add(content.tips[0].title);
+        populate(d);
+        d.setOnDismissListener(v->{
+            sheet=null;cues.reset();
+            if(foreground&&!held)listen();
+        });
+        Window w=d.getWindow();w.setGravity(Gravity.BOTTOM);
+        w.setDimAmount(.68f);w.setWindowAnimations(android.R.style.Animation_InputMethod);
+        w.setLayout(-1,-2);
+        d.setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
+        d.show();stopSensors();updateRate();
+    }
+    void populate(HelpSheet d){
         ScrollView scroll=d.scroll;
+        int position=scroll.getScrollY();
+        scroll.removeAllViews();
+        bars(d.getWindow());
+        d.background(pill(colors.sheet,28));
         LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(24),0,dp(24),dp(20));scroll.addView(box);
-        note(box,level?"How to use Leveller":"How to use Compass",26,WHITE,0);
-        LinearLayout guide=group(box);
-        tip(guide,level?"Find level":"Read a bearing",level?
-            "Lay the phone face up. The bubble moves toward the high side. LEVEL appears within 0.5° of your reference.":
-            "Hold the phone flat. Point the top edge ahead to read your bearing. The red needle points to magnetic north.",true);
-        divider(guide);
-        tip(guide,level?"Set a reference":"Calibrate the compass",level?
-            "Tap Set zero on the first surface, then move to the second to compare slopes. Tap Reset to measure from horizontal again.":
-            "Move away from magnets and metal. Slowly trace a figure eight with your phone until the bearing settles.",false);
-        divider(guide);
-        tip(guide,"Quick controls","Tap Hold to freeze a reading and Resume to continue. Swipe across the dial to switch tools.",false);
-        note(box,"Feedback",19,WHITE,18);
+        note(box,d.content.title,26,colors.fg,0);
+        if(d.content==SheetContent.SETTINGS){
+            note(box,"Applies to Compass and Leveller",14,colors.muted,4);
+            sharedSettings(box);
+        }else{
+            LinearLayout guide=group(box);
+            for(int i=0;i<d.content.tips.length;i++){
+                if(i>0)divider(guide);
+                SheetContent.Tip item=d.content.tips[i];
+                tip(guide,item.title,item.text);
+            }
+        }
+        Button done=button(row(box,64),"Done",d::dismiss);
+        style(done,"Done",colors.fg,colors.bg,false);
+        if(d.content==SheetContent.SETTINGS)footer(box);
+        if(position>0)scroll.post(()->scroll.scrollTo(0,position));
+    }
+    private void sharedSettings(LinearLayout box){
+        appearancePicker(box);
+        note(box,"Feedback",19,colors.fg,18);
         LinearLayout settings=group(box);
         setting(settings,"Haptics",haptics);divider(settings);
         Switch soundSwitch=setting(settings,"Sound",sounds);
@@ -232,16 +342,17 @@ public class Main extends Activity implements SensorEventListener {
         });
         LinearLayout controls=row(audio,54);
         TextView label=new TextView(this);
-        label.setTextColor(GREY);label.setTextSize(14);
+        label.setTextColor(colors.muted);label.setTextSize(14);
         label.setText("Sound volume  "+Math.round(gain*100)+"%");
         controls.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         Button test=button(controls,"Preview sound",this::testSound);
         test.setLayoutParams(new LinearLayout.LayoutParams(dp(94),dp(44)));
-        style(test,"Preview",0xff404040,WHITE,false);
+        style(test,"Preview",colors.control,colors.fg,false);
         test.setContentDescription("Preview sound");
         SeekBar volume=new SeekBar(this);volume.setMin(1);volume.setMax(100);
-        volume.setProgress(Math.round(gain*100));volume.setProgressTintList(android.content.res.ColorStateList.valueOf(RED));
-        volume.setThumbTintList(android.content.res.ColorStateList.valueOf(WHITE));
+        volume.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(colors.line));
+        volume.setProgress(Math.round(gain*100));volume.setProgressTintList(android.content.res.ColorStateList.valueOf(colors.accent));
+        volume.setThumbTintList(android.content.res.ColorStateList.valueOf(colors.fg));
         volume.setContentDescription("Sound volume");
         volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar bar,int value,boolean user){
@@ -254,21 +365,11 @@ public class Main extends Activity implements SensorEventListener {
             }
         });
         audio.addView(volume,-1,dp(48));
-        Button done=button(row(box,64),"Done",d::dismiss);style(done,"Done",WHITE,BLACK,false);
-        footer(box);
-        d.setOnDismissListener(v->{
-            sheet=null;cues.reset();
-            if(foreground&&!held)listen();
-        });
-        Window w=d.getWindow();w.setGravity(Gravity.BOTTOM);
-        d.background(pill(0xff141414,28));w.setDimAmount(.68f);
-        w.setWindowAnimations(android.R.style.Animation_InputMethod);
-        w.setLayout(-1,-2);
-        d.setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
-        d.show();stopSensors();updateRate();
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        appearance=getPreferences(0).getString("appearance","System");
+        colors=resolveColors();
         fx=new Effects(this);
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         ntype=Typeface.createFromAsset(getAssets(),"ntype82.otf");
@@ -280,30 +381,30 @@ public class Main extends Activity implements SensorEventListener {
         if(gravity==null)gravity=manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         rotation=manager.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
         magnetic=manager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
-        LinearLayout root=new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(BLACK);
+        root=new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(colors.bg);
         root.setOnApplyWindowInsetsListener((v,i)->{
             v.setPadding(dp(16)+i.getSystemWindowInsetLeft(),dp(6)+i.getSystemWindowInsetTop(),
                 dp(16)+i.getSystemWindowInsetRight(),dp(14)+i.getSystemWindowInsetBottom());return i;
         });
         LinearLayout top=row(root,64);
         title=new TextView(this);
-        title.setTypeface(ntype);title.setTextSize(32);title.setTextColor(WHITE);title.setPadding(dp(7),0,0,0);
+        title.setTypeface(ntype);title.setTextSize(32);title.setTextColor(colors.fg);title.setPadding(dp(7),0,0,0);
         top.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        Button info=button(top,"?",this::help);
-        info.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48)));
-        style(info,"?",0xff202020,WHITE,false);
-        info.setContentDescription("Help and feedback settings");
+        title.setSingleLine();
+        title.setAutoSizeTextTypeUniformWithConfiguration(18,32,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        info=headerIcon(top,"Help",0,()->openSheet(SheetContent.helpFor(level)));
+        gear=headerIcon(top,"Settings",8,()->openSheet(SheetContent.SETTINGS));
         dial=new View(this){
-            final Instrument instrument=new Instrument();
             protected void onDraw(Canvas c){
                 float scale=Math.min(getWidth()/380f,getHeight()/(level?550f:510f));
                 c.translate((getWidth()-380*scale)/2,(getHeight()-(level?550:510)*scale)/2);
                 c.scale(scale,scale);instrument.c=c;
                 double slope=level&&status==null?Angles.slope(x,y,zeroX,zeroY):0;
-                instrument.draw(level,heading,x-zeroX,y-zeroY,status,relative,slope);
+                int shown=instrument.draw(level,heading,x-zeroX,y-zeroY,status,relative,slope);
                 instrument.c=null;
-                cue(slope);
+                if(shown>=0 && !held && foreground && sheet==null)
+                    cue(cues.compass(shown));
             }
         };
         root.addView(dial,new LinearLayout.LayoutParams(-1,0,1));
@@ -332,7 +433,7 @@ public class Main extends Activity implements SensorEventListener {
         // With zero gone, the first weighted button fills the whole row.
         ((LinearLayout.LayoutParams)hold.getLayoutParams()).setMargins(0,0,0,0);
         ((LinearLayout.LayoutParams)zero.getLayoutParams()).setMargins(dp(8),0,0,0);
-        FrameLayout nav=new FrameLayout(this){
+        nav=new FrameLayout(this){
             protected void onMeasure(int widthSpec,int heightSpec){
                 int half=(MeasureSpec.getSize(widthSpec)-getPaddingLeft()-getPaddingRight())/2;
                 if(thumb.getLayoutParams().width!=half){
@@ -341,14 +442,14 @@ public class Main extends Activity implements SensorEventListener {
                 }
                 super.onMeasure(widthSpec,heightSpec);
             }
-        };nav.setBackground(pill(0xff191919,36));
+        };nav.setBackground(pill(colors.rail,36));
         nav.setPadding(dp(5),dp(5),dp(5),dp(5));root.addView(nav,-1,dp(62));
-        thumb=new View(this);thumb.setBackground(pill(WHITE,32));nav.addView(thumb,0,-1);
+        thumb=new View(this);thumb.setBackground(pill(colors.fg,32));nav.addView(thumb,0,-1);
         LinearLayout modes=new LinearLayout(this);modes.setGravity(Gravity.CENTER);
         nav.addView(modes,-1,-1);
         compass=button(modes,"Compass",()->mode(false));
         leveller=button(modes,"Leveller",()->mode(true));
-        setContentView(root);refresh();
+        setContentView(root);applyColors();
     }
     protected void onDestroy(){if(sheet!=null)sheet.dismiss();fx.release();super.onDestroy();}
     float peak;
@@ -396,6 +497,7 @@ public class Main extends Activity implements SensorEventListener {
     }
     void stopSensors(){
         manager.unregisterListener(this);
+        fx.stopCompass();
         dial.removeCallbacks(frame);queued=false;
     }
     void listen(){
@@ -448,10 +550,14 @@ public class Main extends Activity implements SensorEventListener {
         }else if(bad||(!fused&&!SensorManager.getRotationMatrix(matrix,null,g,m)))
             status="CALIBRATE • MOVE IN A FIGURE 8";
         else heading=filter.update(Math.toDegrees(Math.atan2(matrix[1],matrix[4])),sampleTime);
-        if(status!=null){filter.reset();cues.reset();}
+        if(status!=null){filter.reset();cues.reset();fx.stopCompass();}
         boolean changed=before!=status;
         if(changed)availability();
         if(!changed && prior==heading && oldX==x && oldY==y)return;
+        if(status==null){
+            if(level)cue(cues.leveller(Angles.slope(x,y,zeroX,zeroY)));
+            else if(sounds)fx.prepareCompass();
+        }
         if(changed||sampleTime-lastDescription>150_000_000L){
             lastDescription=sampleTime;
             String description=status!=null?status:level?
@@ -472,17 +578,17 @@ public class Main extends Activity implements SensorEventListener {
         }
         @Override void scaleMarks(boolean level,double heading){
             c.save();c.rotate((float)-heading,190,328);
-            style(0xff747474,1);c.drawLines(MINOR,p);
-            style(WHITE,2);
+            style(colors.tick,1);c.drawLines(MINOR,p);
+            style(colors.fg,2);
             if(level)c.drawLines(MAJOR,p);
             else{
                 c.drawLines(MAJOR,4,MAJOR.length-4,p);
-                style(RED,2);c.drawLines(MAJOR,0,4,p);
+                style(colors.accent,2);c.drawLines(MAJOR,0,4,p);
             }
             c.restore();
         }
         @Override void grid(boolean level){
-            style(LINE,2);p.setStrokeCap(Paint.Cap.ROUND);
+            style(colors.line,2);p.setStrokeCap(Paint.Cap.ROUND);
             c.drawPoints(level?LEVEL_GRID:COMPASS_GRID,p);
             p.setStrokeCap(Paint.Cap.BUTT);
         }
