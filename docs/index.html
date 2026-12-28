@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Axis is a free, offline compass and spirit level for Android by Bedanta Dey. Try the instruments and download the app.">
+<meta name="theme-color" content="#f7f7f5">
+<title>Axis — Compass &amp; Leveller for Android</title>
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/phone-314.webp" as="image">
+<link rel="preload" href="assets/text.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="axis.css">
+<script src="axis.js" defer></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="sprites">
+<symbol id="android" viewBox="0 0 24 24"><path fill="currentColor" d="M17.52 15.34a1 1 0 1 1 0-2 1 1 0 0 1 0 2m-11.04 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2M17.9 9.2l2.01-3.48a.44.44 0 0 0-.76-.44l-2.04 3.54A12.27 12.27 0 0 0 12 7.74a12.3 12.3 0 0 0-5.12 1.08L4.84 5.28a.44.44 0 0 0-.76.44L6.1 9.2C2.74 11.02.53 14.38.2 18.4h23.6c-.33-4.02-2.54-7.38-5.9-9.2Z"/></symbol>
+<symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .6A11.7 11.7 0 0 0 8.3 23.4c.6.1.8-.25.8-.56v-2.18c-3.25.7-3.94-1.38-3.94-1.38-.53-1.35-1.3-1.71-1.3-1.71-1.05-.72.09-.71.09-.71 1.17.09 1.79 1.21 1.79 1.21 1.04 1.78 2.73 1.27 3.39.97.11-.75.41-1.26.74-1.55-2.59-.29-5.32-1.29-5.32-5.77 0-1.28.46-2.33 1.21-3.15-.12-.29-.52-1.48.12-3.09 0 0 .98-.31 3.21 1.2a11.1 11.1 0 0 1 5.84 0c2.23-1.51 3.21-1.2 3.21-1.2.64 1.61.24 2.8.12 3.09.75.82 1.21 1.87 1.21 3.15 0 4.49-2.73 5.47-5.33 5.76.42.36.79 1.08.79 2.18v3.18c0 .32.21.67.8.56A11.7 11.7 0 0 0 12 .6Z"/></symbol>
+<symbol id="compass-icon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m17.3 6.7-3.45 7.15-7.15 3.45 3.45-7.15Z"/></g></symbol>
+<symbol id="level-icon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><rect x="1.5" y="5.7" width="21" height="12.6" rx="6"/><circle cx="12" cy="12" r="3.1"/></g></symbol>
+</svg>
+<header>
+ <div class="wrap bar">
+  <a class="wordmark" href="#overview" aria-label="Axis home"><img src="assets/mark.svg" width="36" height="36" alt=""><img src="assets/axis.svg" width="64" height="26" alt="Axis"></a>
+  <nav id="navigation" aria-label="Main navigation">
+   <a href="#overview" aria-current="location">Overview</a>
+   <a href="#instruments">Instruments</a>
+   <a href="#faq">FAQ</a>
+  </nav>
+  <div class="nav-tools"><a href="https://github.com/bedxnta/axis" class="github pill" target="_blank" rel="noopener"><svg><use href="#github"/></svg>GitHub</a>
+  <button class="menu" aria-controls="navigation" aria-expanded="false" aria-label="Open navigation"><i></i><i></i></button></div>
+ </div>
+</header>
+<main>
+ <section id="overview" class="hero">
+  <div class="topo"></div>
+  <div class="wrap stage">
+   <div class="intro">
+    <h1><img src="assets/axis.svg" alt="Axis" width="1811" height="712"><svg class="degree" viewBox="-21 -21 42 42" aria-hidden="true"><circle r="4.05" cy="-16"/><circle r="4.05" cx="11.31" cy="-11.31"/><circle r="4.05" cx="16"/><circle r="4.05" cx="11.31" cy="11.31"/><circle r="4.05" cy="16"/><circle r="4.05" cx="-11.31" cy="11.31"/><circle r="4.05" cx="-16"/><circle r="4.05" cx="-11.31" cy="-11.31"/></svg></h1>
+    <p class="tagline">Compass &amp; Leveller</p>
+    <p class="description">Find north or check if a surface is level. Two offline tools for Android, designed for Nothing phones.</p>
+    <div class="actions">
+     <a class="pill primary" href="https://github.com/bedxnta/axis/releases/download/v1.1/Axis-1.1.apk" download="Axis-1.1.apk"><svg><use href="#android"/></svg>Download APK</a>
+     <button class="pill watch" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M5 3.8c0-1.2 1-1.6 2-1l10 6.1c.92.54.92 1.66 0 2.2L7 17.2c-1 .6-2 .2-2-1Z"/></svg>Watch trailer</button>
+    </div>
+    <div class="specs"><span>Android 9+</span><i></i><span>Free</span><i></i><span>No ads</span></div>
+   </div>
+   <div class="device">
+    <div class="orbit" aria-hidden="true">
+     <svg viewBox="-320 -320 640 640" class="marks"></svg>
+    </div>
+    <div class="phone"><div class="floating"><img class="screen" src="assets/phone-314.webp" width="1488" height="2182" fetchpriority="high" alt="Axis on Android displaying a 314° bearing, facing northwest">
+     <svg class="calibration" viewBox="0 0 1488 2182" aria-hidden="true"></svg>
+     <div class="shine"></div></div></div>
+   </div>
+  </div>
+  <div class="wrap scroll-row"><a href="#instruments" class="scroll"><span class="mouse"></span>Scroll to explore</a></div>
+ </section>
+ <section id="instruments" class="instruments" data-theme="dark">
+  <div class="wrap lab">
+   <div class="info">
+    <div class="kicker">Interactive demo</div>
+    <div role="group" aria-label="Instrument" class="tabs">
+     <button data-tool="compass" aria-pressed="true"><svg><use href="#compass-icon"/></svg>Compass</button>
+     <button data-tool="level" aria-pressed="false"><svg><use href="#level-icon"/></svg>Leveller</button>
+    </div>
+    <h2 id="demo-title">Find your bearing.</h2>
+    <p id="about">Drag the dial to turn. The red needle points north while the number shows your heading.</p>
+    <div class="controls"><button class="pill small" id="sound" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m-5 0 5-5"/><path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><span>Sound off</span></button>
+    <button class="pill small" id="reset">Face north</button></div>
+   </div>
+   <div class="live">
+    <svg id="dial" viewBox="-181 -284 362 494" role="slider" tabindex="0" aria-label="Simulated compass heading" aria-describedby="about keyboard" aria-valuemin="0" aria-valuemax="359" aria-valuenow="314"></svg>
+    <span class="sr" id="keyboard">Use left and right arrow keys to turn. Use all four arrows to tilt. Press Home to reset.</span>
+    <div class="themes" role="group" aria-label="Demo appearance"><button data-theme="light" aria-pressed="false">Light</button><button data-theme="dark" aria-pressed="true">Dark</button><button data-theme="amoled" aria-pressed="false">AMOLED</button></div>
+   </div>
+  </div>
+ </section>
+ <section id="faq" class="wrap faq">
+  <h2>FAQ</h2>
+  <div class="questions">
+   <details><summary>How do I install Axis?</summary><p>Tap Download APK on your Android phone. Open the downloaded file and follow the Android installation prompts. You can also find the APK and version notes on the <a href="https://github.com/bedxnta/axis/releases/latest" target="_blank" rel="noopener">latest GitHub release</a>.</p></details>
+   <details><summary>Do I need a Nothing phone?</summary><p>No. Axis runs on Android 9 and newer. The compass needs a magnetic sensor, and the leveller uses motion sensors. Available tools depend on your phone’s hardware.</p></details>
+   <details><summary>Does Axis work offline?</summary><p>Yes. Once installed, both instruments work with your phone’s sensors. You don’t need an account, a GPS fix, or an internet connection. There are no ads.</p></details>
+   <details><summary>How do I get a steady compass reading?</summary><p>Hold your phone flat, away from magnets and large metal objects. If the needle drifts, move your phone in a slow figure eight. Tap Hold to freeze the reading.</p></details>
+   <details><summary>What does Set zero do?</summary><p>It makes your current tilt the reference. Place your phone on the first surface, tap Set zero, then move it to the second surface to measure the difference. Tap Reset to return to horizontal.</p></details>
+  </div>
+ </section>
+</main>
+<footer><div class="wrap foot"><a class="wordmark" href="#overview" aria-label="Back to top"><img src="assets/mark.svg" width="36" height="36" alt=""><img src="assets/axis.svg" width="64" height="26" alt="Axis"></a><span>Made by <a href="https://bedanta.space/" target="_blank" rel="noopener">Bedanta Dey</a></span><div class="links"><a href="https://github.com/bedxnta/axis" target="_blank" rel="noopener">GitHub</a><a href="https://bedanta.space/#donate" target="_blank" rel="noopener">Support Axis</a></div></div></footer>
+<dialog aria-label="Axis trailer"><button class="close" aria-label="Close trailer" autofocus><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M6 6 18 18M6 18 18 6"/></svg></button><video controls playsinline preload="none" aria-label="Axis thirty-second trailer"></video></dialog>
+</body></html>
